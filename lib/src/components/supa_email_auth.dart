@@ -30,11 +30,15 @@ class MetaDataField {
   /// Icon to show as the prefix icon in TextFormField
   final Icon? prefixIcon;
 
+  /// How the keyboard capitalizes, e.g. [TextCapitalization.words] for a name
+  final TextCapitalization textCapitalization;
+
   MetaDataField({
     required this.label,
     required this.key,
     this.validator,
     this.prefixIcon,
+    this.textCapitalization = TextCapitalization.none,
   });
 }
 
@@ -123,7 +127,8 @@ class _SupaEmailAuthState extends State<SupaEmailAuth> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  late final Map<MetaDataField, TextEditingController> _metadataControllers;
+  /// By the key of the field, not the field: a parent that builds new [MetaDataField]s on a rebuild keeps the text.
+  late final Map<String, TextEditingController> _metadataControllers;
 
   bool _isLoading = false;
 
@@ -138,7 +143,7 @@ class _SupaEmailAuthState extends State<SupaEmailAuth> {
     super.initState();
     _isSigningIn = widget.isInitiallySigningIn;
     _metadataControllers = Map.fromEntries(
-        (widget.metadataFields ?? []).map((metadataField) => MapEntry(metadataField, TextEditingController())));
+        (widget.metadataFields ?? []).map((metadataField) => MapEntry(metadataField.key, TextEditingController())));
   }
 
   @override
@@ -224,7 +229,8 @@ class _SupaEmailAuthState extends State<SupaEmailAuth> {
                 ...widget.metadataFields!.map((metadataField) => Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: TextFormField(
-                        controller: _metadataControllers[metadataField],
+                        controller: _metadataControllers[metadataField.key],
+                        textCapitalization: metadataField.textCapitalization,
                         textInputAction:
                             widget.metadataFields!.last == metadataField ? TextInputAction.go : TextInputAction.next,
                         onFieldSubmitted:
@@ -355,7 +361,7 @@ class _SupaEmailAuthState extends State<SupaEmailAuth> {
   Map<String, dynamic> _resolveMetadataFieldsData() {
     return widget.metadataFields != null
         ? _metadataControllers
-            .map<String, dynamic>((metaDataField, controller) => MapEntry(metaDataField.key, controller.text))
+            .map<String, dynamic>((key, controller) => MapEntry(key, controller.text))
         : <String, dynamic>{};
   }
 
